@@ -6,6 +6,7 @@ const catalogo = require('./catalogo');
 const instancias = require('./instancias');
 const calculador = require('./calculador');
 const { paginaConfiguracao } = require('./config_page');
+const { demoPrototype } = require('./demo');
 
 const PORT = process.env.PORT || 3000;
 
@@ -108,6 +109,11 @@ const server = http.createServer(async (req, res) => {
       const activityID = corpo.activityID;
       if (!activityID) return enviar(res, 400, { erro: 'Falta o activityID' });
       return enviar(res, 200, formatoInvenira(activityID, calculador.calcular(activityID), base));
+    }
+
+    // Demonstração do padrão Prototype (Tópico 4, semanas 2-3)
+    if (req.method === 'GET' && caminho === '/demo/prototype') {
+      return enviar(res, 200, demoPrototype());
     }
 
     // Ainda não implementados nesta fase (Provide activity e Página de Percurso)
