@@ -1,5 +1,5 @@
-// Fichas-modelo (protótipos). Uma por ficha e por versão de público.
-// O texto {contacto_tic} é substituído quando a cópia de cada aluno é criada.
+// Fichas-modelo (os protótipos). Há uma por ficha e por versão (alunos e professores).
+// O {contacto_tic} só é preenchido na cópia de cada aluno, com o contacto escolhido pelo professor.
 module.exports = [
   {
     fichaID: 'palavra_passe', publico: 'alunos', versao: 1,

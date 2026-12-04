@@ -1,8 +1,8 @@
-// Registo de Percurso: guarda, por participante, a configuração recebida,
-// a cópia de cada ficha que começou e as respostas (com a hora).
-// Nesta fase fica em memória.
+// Registo de Percurso: aqui fica tudo o que é de cada aluno.
+// A configuração com que entrou, a cópia de cada ficha que começou e as respostas com a hora.
+// Por agora está em memória; mais à frente tem de ir para uma base de dados.
 function criarRegisto() {
-  const participantes = new Map(); // chave "activityID:stdID"
+  const participantes = new Map(); // chave: "activityID:stdID"
   const chave = (activityID, stdID) => `${activityID}:${stdID}`;
 
   function obter(activityID, stdID) {
@@ -11,13 +11,16 @@ function criarRegisto() {
     return p;
   }
 
+  // Guardo a configuração por participante (decisão do Tópico 3)
   function registarParticipante(activityID, stdID, params) {
     if (!participantes.has(chave(activityID, stdID))) {
       participantes.set(chave(activityID, stdID), { params: { ...params }, fichas: new Map() });
     }
   }
 
-  function obterConfigParticipante(activityID, stdID) { return obter(activityID, stdID).params; }
+  function obterConfigParticipante(activityID, stdID) {
+    return obter(activityID, stdID).params;
+  }
 
   function guardarFichaParticipante(activityID, stdID, ficha) {
     obter(activityID, stdID).fichas.set(ficha.fichaID, { ficha, respostas: [] });
@@ -29,8 +32,7 @@ function criarRegisto() {
   }
 
   function registarResposta(activityID, stdID, fichaID, passo, opcao) {
-    const f = obter(activityID, stdID).fichas.get(fichaID);
-    f.respostas.push({ passo, opcao, hora: new Date().toISOString() });
+    obter(activityID, stdID).fichas.get(fichaID).respostas.push({ passo, opcao, hora: new Date().toISOString() });
   }
 
   return { registarParticipante, obterConfigParticipante, guardarFichaParticipante, obterFichaParticipante, registarResposta };

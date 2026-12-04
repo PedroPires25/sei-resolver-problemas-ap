@@ -1,5 +1,6 @@
-// Serviços Inven!RA: único ponto de contacto com a Inven!RA.
+// Serviços Inven!RA: é o único ficheiro que fala com a Inven!RA.
 // Recebe os pedidos, pede aos outros componentes o que precisa e responde no formato da especificação.
+// Assim, se a especificação mudar, só tenho de mexer aqui.
 const http = require('http');
 const { URL } = require('url');
 const catalogo = require('./catalogo');
@@ -38,7 +39,7 @@ function lerCorpo(req) {
   });
 }
 
-// Converte os valores do Calculador para o formato de analytics da Inven!RA.
+// O Calculador só devolve valores; é aqui que os ponho no formato de analytics da Inven!RA.
 function formatoInvenira(activityID, resultados, base) {
   return resultados.map(r => ({
     inveniraStdID: r.stdID,
@@ -116,7 +117,7 @@ const server = http.createServer(async (req, res) => {
       return enviar(res, 200, demoPrototype());
     }
 
-    // Ainda não implementados nesta fase (Provide activity e Página de Percurso)
+    // Ainda por fazer: Provide activity e Página de Percurso
     if (caminho.startsWith('/atividade/') || caminho.startsWith('/percurso/')) {
       return enviar(res, 501, 'Ainda não disponível nesta fase do projeto.', 'text/plain; charset=utf-8');
     }

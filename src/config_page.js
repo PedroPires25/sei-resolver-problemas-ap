@@ -1,4 +1,4 @@
-// Página de configuração (config_url). A Inven!RA lê os campos com os nomes dos json_params.
+// Página de configuração (config_url). A Inven!RA vai buscar os valores aos campos com os nomes dos json_params.
 const { listarFichas, listarPublicos } = require('./catalogo');
 
 function paginaConfiguracao() {

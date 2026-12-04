@@ -1,13 +1,15 @@
-// Motor de Fichas: usa a cópia da ficha guardada no Registo, nunca o modelo do Catálogo.
-// O Catálogo só é chamado uma vez, quando o aluno começa a ficha (clonagem).
+// Motor de Fichas.
+// Só pede a ficha ao Catálogo uma vez, quando o aluno a começa. Depois usa sempre a cópia
+// guardada no Registo. Na arquitetura do Tópico 3 ia ao Catálogo em todos os passos.
 function criarMotor({ catalogo, registo }) {
   function iniciarFicha(activityID, stdID, fichaID) {
+    // Se o aluno já começou esta ficha, continua com a mesma cópia
     const existente = registo.obterFichaParticipante(activityID, stdID, fichaID);
-    if (existente) return existente; // o aluno continua com a mesma cópia
+    if (existente) return existente;
 
     const config = registo.obterConfigParticipante(activityID, stdID);
-    const fichas = (config.fichas || '').split(',').map(s => s.trim());
-    if (!fichas.includes(fichaID)) throw new Error(`A ficha ${fichaID} não foi escolhida pelo professor`);
+    const escolhidas = (config.fichas || '').split(',').map(s => s.trim());
+    if (!escolhidas.includes(fichaID)) throw new Error(`A ficha ${fichaID} não foi escolhida pelo professor`);
 
     const copia = catalogo.criarFichaParticipante(fichaID, config.publico, config.contacto_tic);
     registo.guardarFichaParticipante(activityID, stdID, copia);
@@ -20,7 +22,15 @@ function criarMotor({ catalogo, registo }) {
     return ficha.passos.find(p => p.n === n);
   }
 
-  return { iniciarFicha, obterPasso };
+  // Regista a resposta (com a hora) e devolve o resultado da avaliação feita pela própria ficha
+  function responder(activityID, stdID, fichaID, n, opcaoID) {
+    const ficha = registo.obterFichaParticipante(activityID, stdID, fichaID);
+    const resultado = ficha.avaliarResposta(n, opcaoID);
+    registo.registarResposta(activityID, stdID, fichaID, n, opcaoID);
+    return resultado;
+  }
+
+  return { iniciarFicha, obterPasso, responder };
 }
 
 module.exports = { criarMotor };

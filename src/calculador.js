@@ -1,5 +1,5 @@
-// Calculador de Analíticas: nesta fase devolve dados de exemplo.
-// Mais tarde passa a ler os percursos no Registo de Percurso (listarPercursos).
+// Calculador de Analíticas: por agora devolve dados de exemplo.
+// Quando o Provide activity estiver feito, passa a calcular a partir das respostas do Registo.
 const { listarFichas } = require('./catalogo');
 
 const EXEMPLO = [
@@ -8,7 +8,7 @@ const EXEMPLO = [
   { stdID: '1003', acedeu: false, concluidas: [], erradas: 0, pediuAjuda: false, tentativas: 0 },
 ];
 
-// Devolve valores por participante, sem saber nada do formato da Inven!RA.
+// Devolve os valores de cada participante, sem saber em que formato a Inven!RA os quer.
 function calcular(activityID) {
   return EXEMPLO.map(p => ({
     stdID: p.stdID,

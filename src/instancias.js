@@ -1,4 +1,5 @@
-// Gestor de Instâncias: cria e confirma instâncias (em memória nesta fase).
+// Gestor de Instâncias: cria a instância no deploy e confirma mais tarde que ela existe.
+// Para já fica em memória, por isso perde-se quando o Render adormece o serviço.
 const instancias = new Map();
 
 function criarInstancia(activityID) {
