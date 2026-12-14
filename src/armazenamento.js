@@ -81,9 +81,14 @@ function criarArmazenamentoFicheiro(caminho) {
 }
 
 // O servidor escolhe a implementação no arranque, pela variável de ambiente ARMAZENAMENTO.
-function criarArmazenamento({ tipo = process.env.ARMAZENAMENTO || 'memoria', caminho = process.env.FICHEIRO_DADOS } = {}) {
+function criarArmazenamento({
+  tipo = process.env.ARMAZENAMENTO || 'memoria',
+  caminho = process.env.FICHEIRO_DADOS,
+  ligacao = process.env.DATABASE_URL,
+} = {}) {
   if (tipo === 'ficheiro') return criarArmazenamentoFicheiro(caminho || path.join(__dirname, '..', 'dados', 'dados.json'));
   if (tipo === 'memoria') return criarArmazenamentoMemoria();
+  if (tipo === 'neon') return require('./armazenamento_neon').criarArmazenamentoNeon({ ligacao });
   throw new Error(`Tipo de armazenamento desconhecido: ${tipo}`);
 }
 

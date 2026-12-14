@@ -12,7 +12,7 @@ const { demoPrototype, demoBridge } = require('./demo');
 
 const PORT = process.env.PORT || 3000;
 
-// Bridge: é aqui, no arranque, que escolho onde os dados ficam guardados (ARMAZENAMENTO=memoria ou ficheiro).
+// Bridge: é aqui, no arranque, que escolho onde os dados ficam guardados (ARMAZENAMENTO=memoria, ficheiro ou neon).
 // O Gestor de Instâncias recebe o armazenamento e não sabe qual é.
 const armazenamento = criarArmazenamento();
 const instancias = criarGestorInstancias(armazenamento);
@@ -136,6 +136,8 @@ const server = http.createServer(async (req, res) => {
     return enviar(res, 404, { erro: 'Pedido não reconhecido' });
   } catch (e) {
     console.error(e);
+    // Se a base de dados falhou, o problema é temporário e não é do pedido: 503 em vez de 500
+    if (e.name === 'ErroArmazenamento') return enviar(res, 503, { erro: 'Serviço temporariamente indisponível' });
     return enviar(res, 500, { erro: 'Erro interno' });
   }
 });

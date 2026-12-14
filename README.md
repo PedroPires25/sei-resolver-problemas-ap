@@ -86,22 +86,34 @@ as respostas de uma ficha. Isto também prepara a base de dados, onde cada respo
 
 O que ainda falta: o plano gratuito do Render não tem disco que se mantenha, por isso no Render os dados
 só ficam realmente seguros com uma base de dados externa. Depois de comparar várias opções (e as respostas
-de três IAs, confirmadas na documentação oficial), escolhi a Neon (Postgres). Essa implementação
-é o próximo passo e entra sem mexer no Registo nem no Gestor de Instâncias.
+de três IAs, confirmadas na documentação oficial), escolhi a Neon (Postgres). O plano gratuito não tem prazo
+e, quando não há uso, só suspende o processamento, que volta sozinho no pedido seguinte.
+
+A Neon entrou como terceira implementação (`src/armazenamento_neon.js`), sem mexer no Registo nem no
+Gestor de Instâncias. Usa uma só tabela (coleção, chave, valor em JSONB), que a própria AP cria na primeira vez.
+Algumas decisões:
+- Se faltar a `DATABASE_URL`, a AP nem arranca, em vez de só dar erro com o primeiro aluno.
+- Se a base de dados falhar, dá um `ErroArmazenamento` e o servidor responde 503 (indisponível),
+  não 500. "Não existe" continua a ser `null`, não é erro.
+- A Neon corta as ligações paradas quando suspende; tratei isso para não deitar o servidor abaixo.
+- A ligação fica só nas variáveis de ambiente do Render, nunca no código nem no GitHub.
 
 Ficheiros do padrão:
 
 - `src/armazenamento.js` – a interface e as implementações em memória e em ficheiro
+- `src/armazenamento_neon.js` – a implementação com a base de dados Neon
 - `src/registo.js` e `src/instancias.js` – as abstrações, que recebem o armazenamento
 - `src/server.js` – escolhe o armazenamento no arranque (variável `ARMAZENAMENTO`)
 - `test/bridge.test.js` – os mesmos testes correm para as duas implementações
 - `test/concorrencia.test.js` – várias respostas ao mesmo tempo ficam todas guardadas
+- `test/neon.test.js` – falhas da base de dados e, se houver uma base de testes, o contrato completo
 - `docs/Bridge_componentes` e `docs/Bridge_sequencia` – diagramas (draw.io e PNG)
 
 Para ver a funcionar: `GET /demo/bridge` simula um reinício do servidor com cada uma das implementações.
 Em memória perde-se tudo; em ficheiro, a instância, a ficha do aluno e as respostas continuam lá.
 
 Para correr com ficheiro: `ARMAZENAMENTO=ficheiro npm start` (os dados ficam em `dados/dados.json`).
+No Render uso `ARMAZENAMENTO=neon` e `DATABASE_URL` com a ligação da Neon.
 
 ## Restante código
 
@@ -109,4 +121,5 @@ Para correr com ficheiro: `ARMAZENAMENTO=ficheiro npm start` (os dados ficam em 
 - `calculador.js` – analíticas (por agora com dados de exemplo)
 - `config_page.js` – página de configuração
 
-Está em Node.js, sem bibliotecas externas. `npm start` liga o servidor (porta 3000) e `npm test` corre os testes (Prototype, Bridge e concorrência).
+Está em Node.js. A única biblioteca externa é o `pg` (o driver de Postgres), usada só com a Neon.
+`npm start` liga o servidor (porta 3000) e `npm test` corre os testes (Prototype, Bridge, concorrência e Neon).
