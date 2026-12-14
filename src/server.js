@@ -4,12 +4,18 @@
 const http = require('http');
 const { URL } = require('url');
 const catalogo = require('./catalogo');
-const instancias = require('./instancias');
+const { criarArmazenamento } = require('./armazenamento');
+const { criarGestorInstancias } = require('./instancias');
 const calculador = require('./calculador');
 const { paginaConfiguracao } = require('./config_page');
-const { demoPrototype } = require('./demo');
+const { demoPrototype, demoBridge } = require('./demo');
 
 const PORT = process.env.PORT || 3000;
+
+// Bridge: é aqui, no arranque, que escolho onde os dados ficam guardados (ARMAZENAMENTO=memoria ou ficheiro).
+// O Gestor de Instâncias recebe o armazenamento e não sabe qual é.
+const armazenamento = criarArmazenamento();
+const instancias = criarGestorInstancias(armazenamento);
 
 function baseUrl(req) {
   if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
@@ -95,7 +101,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && mDeploy) {
       const activityID = mDeploy[1] ? decodeURIComponent(mDeploy[1]) : url.searchParams.get('activityID');
       if (!activityID) return enviar(res, 400, { erro: 'Falta o activityID' });
-      instancias.criarInstancia(activityID);
+      await instancias.criarInstancia(activityID);
       return enviar(res, 200, `${base}/atividade/${encodeURIComponent(activityID)}`, 'text/plain; charset=utf-8');
     }
 
@@ -114,7 +120,12 @@ const server = http.createServer(async (req, res) => {
 
     // Demonstração do padrão Prototype (Tópico 4, semanas 2-3)
     if (req.method === 'GET' && caminho === '/demo/prototype') {
-      return enviar(res, 200, demoPrototype());
+      return enviar(res, 200, await demoPrototype());
+    }
+
+    // Demonstração do padrão Bridge (Tópico 5)
+    if (req.method === 'GET' && caminho === '/demo/bridge') {
+      return enviar(res, 200, await demoBridge());
     }
 
     // Ainda por fazer: Provide activity e Página de Percurso
@@ -129,4 +140,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`Activity Provider a correr na porta ${PORT}`));
+server.listen(PORT, () => console.log(`Activity Provider a correr na porta ${PORT} (armazenamento: ${armazenamento.tipo})`));

@@ -1,12 +1,20 @@
 // Gestor de Instâncias: cria a instância no deploy e confirma mais tarde que ela existe.
-// Para já fica em memória, por isso perde-se quando o Render adormece o serviço.
-const instancias = new Map();
+// É uma das "abstrações" do Bridge: guarda as instâncias através do armazenamento que recebe,
+// sem saber se é memória ou ficheiro.
+function criarGestorInstancias(armazenamento) {
+  async function criarInstancia(activityID) {
+    const existente = await armazenamento.obter('instancias', activityID);
+    if (existente) return existente;
+    const instancia = { activityID, criadaEm: new Date().toISOString() };
+    await armazenamento.guardar('instancias', activityID, instancia);
+    return instancia;
+  }
 
-function criarInstancia(activityID) {
-  if (!instancias.has(activityID)) instancias.set(activityID, { activityID, criadaEm: new Date().toISOString() });
-  return instancias.get(activityID);
+  async function validarInstancia(activityID) {
+    return (await armazenamento.obter('instancias', activityID)) !== null;
+  }
+
+  return { criarInstancia, validarInstancia };
 }
 
-function validarInstancia(activityID) { return instancias.has(activityID); }
-
-module.exports = { criarInstancia, validarInstancia };
+module.exports = { criarGestorInstancias };

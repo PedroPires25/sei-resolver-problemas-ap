@@ -51,11 +51,62 @@ Ficheiros do padrão:
 Para ver a funcionar: `GET /demo/prototype` mostra dois alunos que começaram a mesma ficha, um antes e outro
 depois de uma correção da TIC, cada um com a sua versão.
 
+## Padrão de estrutura escolhido: Bridge (Tópico 5)
+
+O problema: o Registo de Percurso e o Gestor de Instâncias guardavam tudo em memória. Quando o Render
+adormece o serviço, perdem-se as instâncias, os participantes e a ficha de cada aluno. Além disso, para passar
+a guardar num ficheiro ou numa base de dados, tinha de reescrever esses dois componentes, e os testes precisam
+de continuar em memória.
+
+Com o Bridge separei o que os componentes fazem (a abstração: Registo de Percurso e Gestor de Instâncias)
+de onde os dados ficam guardados (a implementação: memória ou ficheiro). Os dois lados ligam-se por uma
+interface simples, o Armazenamento, com obter, guardar e listar. O servidor escolhe a implementação no arranque
+e o resto do código não muda. Escolhi este caminho a pensar no que quero para o projeto: que um dia possa ser
+usado no colégio, com os dados guardados numa base de dados, sem reescrever o Registo.
+
+Algumas decisões que tomei:
+
+- A interface é assíncrona, mesmo na memória, que responde logo. Pensei-a para a implementação mais difícil
+  (uma base de dados externa, que demora e pode falhar), como se discutiu no fórum sobre o Proxy remoto.
+- O armazenamento só guarda dados simples. Quando o Registo lê uma ficha, volta a construir a Ficha,
+  para não perder os métodos (o mesmo problema do structuredClone no tópico anterior).
+- A memória também guarda cópias, para se comportar como o ficheiro. Se não o fizesse, os testes passavam
+  em memória e falhavam no ficheiro.
+- No ficheiro, as gravações ficam em fila e são feitas primeiro num ficheiro temporário,
+  para não ficar com metade do JSON escrito. Um ficheiro estragado dá erro em vez de fingir que não há dados.
+
+Uma correção que fiz depois (respostas perdidas): ao discutir no fórum que base de dados usar, percebi
+que o Registo guardava tudo num só documento por aluno. A cada resposta lia o documento inteiro, acrescentava
+a resposta e gravava outra vez. Se o mesmo aluno enviasse duas respostas quase ao mesmo tempo, as duas
+leituras viam a mesma versão e a segunda gravação apagava a primeira. Fiz um teste com 10 respostas
+ao mesmo tempo e, com o código antigo, só ficava guardada 1.
+Agora a configuração do aluno, cada ficha e cada resposta têm a sua própria chave, e cada resposta é um
+registo novo que nunca é reescrito. O `listar` passou a poder filtrar pelo início da chave, para juntar
+as respostas de uma ficha. Isto também prepara a base de dados, onde cada resposta será uma linha.
+
+O que ainda falta: o plano gratuito do Render não tem disco que se mantenha, por isso no Render os dados
+só ficam realmente seguros com uma base de dados externa. Depois de comparar várias opções (e as respostas
+de três IAs, confirmadas na documentação oficial), escolhi a Neon (Postgres). Essa implementação
+é o próximo passo e entra sem mexer no Registo nem no Gestor de Instâncias.
+
+Ficheiros do padrão:
+
+- `src/armazenamento.js` – a interface e as implementações em memória e em ficheiro
+- `src/registo.js` e `src/instancias.js` – as abstrações, que recebem o armazenamento
+- `src/server.js` – escolhe o armazenamento no arranque (variável `ARMAZENAMENTO`)
+- `test/bridge.test.js` – os mesmos testes correm para as duas implementações
+- `test/concorrencia.test.js` – várias respostas ao mesmo tempo ficam todas guardadas
+- `docs/Bridge_componentes` e `docs/Bridge_sequencia` – diagramas (draw.io e PNG)
+
+Para ver a funcionar: `GET /demo/bridge` simula um reinício do servidor com cada uma das implementações.
+Em memória perde-se tudo; em ficheiro, a instância, a ficha do aluno e as respostas continuam lá.
+
+Para correr com ficheiro: `ARMAZENAMENTO=ficheiro npm start` (os dados ficam em `dados/dados.json`).
+
 ## Restante código
 
 - `server.js` – recebe os pedidos da Inven!RA e responde no formato da especificação
-- `instancias.js` – cria as instâncias no deploy
 - `calculador.js` – analíticas (por agora com dados de exemplo)
 - `config_page.js` – página de configuração
 
-Está em Node.js, sem bibliotecas externas. `npm start` liga o servidor (porta 3000) e `npm test` corre os testes.
+Está em Node.js, sem bibliotecas externas. `npm start` liga o servidor (porta 3000) e `npm test` corre os testes (Prototype, Bridge e concorrência).

@@ -1,16 +1,16 @@
-// Testes do Prototype. Correm com: npm test
-// O mais importante é confirmar que as cópias são mesmo independentes do modelo.
+// Testes do Prototype (Tópico 4). Correm com: npm test
+// Com o Bridge, o Registo recebe um armazenamento; aqui uso a memória, para cada teste começar vazio.
 const test = require('node:test');
 const assert = require('node:assert');
 const { criarCatalogo } = require('../src/catalogo');
 const { criarRegisto } = require('../src/registo');
 const { criarMotor } = require('../src/motor');
+const { criarArmazenamentoMemoria } = require('../src/armazenamento');
 const { Ficha } = require('../src/ficha');
 
-// Cada teste começa com um Catálogo e um Registo novos
 function preparar() {
   const catalogo = criarCatalogo();
-  const registo = criarRegisto();
+  const registo = criarRegisto(criarArmazenamentoMemoria());
   return { catalogo, registo, motor: criarMotor({ catalogo, registo }) };
 }
 const params = { fichas: 'projetor,ecra_azul', publico: '2ciclo', contacto_tic: 'Sala 12' };
@@ -49,22 +49,22 @@ test('o modelo não pode ser alterado por engano', () => {
   assert.ok(Object.isFrozen(catalogo.obterModelo('projetor', '2ciclo').passos[0]));
 });
 
-test('uma correção da TIC só chega a quem começa depois', () => {
+test('uma correção da TIC só chega a quem começa depois', async () => {
   const { catalogo, registo, motor } = preparar();
-  registo.registarParticipante('act1', '1001', params);
-  motor.iniciarFicha('act1', '1001', 'projetor');
+  await registo.registarParticipante('act1', '1001', params);
+  await motor.iniciarFicha('act1', '1001', 'projetor');
 
   catalogo.corrigirModelo('projetor', '2ciclo', m => { m.passos[0].pergunta = 'nova versão'; });
 
-  registo.registarParticipante('act1', '1002', params);
-  motor.iniciarFicha('act1', '1002', 'projetor');
+  await registo.registarParticipante('act1', '1002', params);
+  await motor.iniciarFicha('act1', '1002', 'projetor');
 
-  assert.notStrictEqual(motor.obterPasso('act1', '1001', 'projetor', 1).pergunta, 'nova versão');
-  assert.strictEqual(motor.obterPasso('act1', '1002', 'projetor', 1).pergunta, 'nova versão');
+  assert.notStrictEqual((await motor.obterPasso('act1', '1001', 'projetor', 1)).pergunta, 'nova versão');
+  assert.strictEqual((await motor.obterPasso('act1', '1002', 'projetor', 1)).pergunta, 'nova versão');
 });
 
-test('não se começa uma ficha que o professor não escolheu', () => {
+test('não se começa uma ficha que o professor não escolheu', async () => {
   const { registo, motor } = preparar();
-  registo.registarParticipante('act1', '1003', params);
-  assert.throws(() => motor.iniciarFicha('act1', '1003', 'palavra_passe'));
+  await registo.registarParticipante('act1', '1003', params);
+  await assert.rejects(() => motor.iniciarFicha('act1', '1003', 'palavra_passe'));
 });

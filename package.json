@@ -1,11 +1,11 @@
 {
   "name": "sei-resolver-problemas-ap",
-  "version": "0.3.0",
+  "version": "0.4.1",
   "description": "Activity Provider «Sei como resolver problemas técnicos» para a Inven!RA",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/prototype.test.js"
+    "test": "node --test test/prototype.test.js test/bridge.test.js test/concorrencia.test.js"
   },
   "engines": {
     "node": ">=18"
