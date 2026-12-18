@@ -98,6 +98,11 @@ Algumas decisões:
 - A Neon corta as ligações paradas quando suspende; tratei isso para não deitar o servidor abaixo.
 - A ligação fica só nas variáveis de ambiente do Render, nunca no código nem no GitHub.
 
+Quem escolhe a implementação: é o servidor, no arranque, pela variável `ARMAZENAMENTO`. Ao início, se a variável
+faltasse, a AP usava a memória sem avisar. No Render isso era perigoso: se a variável desaparecesse por engano,
+a AP parecia funcionar e voltava a perder tudo no primeiro reinício. Agora, no Render, a AP recusa arrancar sem
+a variável e o erro aparece nos logs. No meu computador continua a usar a memória, mas deixa um aviso.
+
 Ficheiros do padrão:
 
 - `src/armazenamento.js` – a interface e as implementações em memória e em ficheiro

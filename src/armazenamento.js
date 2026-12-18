@@ -81,11 +81,21 @@ function criarArmazenamentoFicheiro(caminho) {
 }
 
 // O servidor escolhe a implementação no arranque, pela variável de ambiente ARMAZENAMENTO.
+// Se a variável faltar no Render, a AP não arranca. Antes usava a memória sem avisar,
+// e o defeito que o Bridge resolveu (perder tudo num reinício) podia voltar sem ninguém dar por isso.
+// No meu computador continua a usar a memória, mas avisa nos logs.
+// O Render define sozinho a variável RENDER em todos os serviços.
 function criarArmazenamento({
-  tipo = process.env.ARMAZENAMENTO || 'memoria',
+  tipo = process.env.ARMAZENAMENTO,
   caminho = process.env.FICHEIRO_DADOS,
   ligacao = process.env.DATABASE_URL,
+  noRender = Boolean(process.env.RENDER),
 } = {}) {
+  if (!tipo) {
+    if (noRender) throw new Error('Falta a variável ARMAZENAMENTO no Render (memoria, ficheiro ou neon)');
+    console.warn('Aviso: ARMAZENAMENTO não definida; a usar memória (os dados perdem-se ao reiniciar)');
+    tipo = 'memoria';
+  }
   if (tipo === 'ficheiro') return criarArmazenamentoFicheiro(caminho || path.join(__dirname, '..', 'dados', 'dados.json'));
   if (tipo === 'memoria') return criarArmazenamentoMemoria();
   if (tipo === 'neon') return require('./armazenamento_neon').criarArmazenamentoNeon({ ligacao });

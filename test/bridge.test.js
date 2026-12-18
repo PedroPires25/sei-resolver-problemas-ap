@@ -94,3 +94,11 @@ test('um ficheiro de dados estragado dá erro em vez de fingir que não há dado
     await fs.rm(caminho, { force: true });
   }
 });
+
+test('no Render, sem ARMAZENAMENTO, a AP recusa arrancar em vez de usar a memória sem avisar', () => {
+  assert.throws(() => criarArmazenamento({ tipo: '', noRender: true }), /ARMAZENAMENTO/);
+});
+
+test('fora do Render, sem ARMAZENAMENTO, usa a memória (só com um aviso)', () => {
+  assert.strictEqual(criarArmazenamento({ tipo: '', noRender: false }).tipo, 'memoria');
+});
